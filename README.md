@@ -94,7 +94,7 @@ To mirror real production deployment and avoid temporal data leakage, all models
     └── cost_sensitive_fraud_detection.ipynb   # Full end-to-end EDA, modeling, cost optimization & robustness analysis
 ```
 
-👉 **Full Analysis & Code:** [code/cost_sensitive_fraud_detection.ipynb](code/cost_sensitive_fraud_detection.ipynb)
+**Full Analysis & Code:** [code/cost_sensitive_fraud_detection.ipynb](code/cost_sensitive_fraud_detection.ipynb)
 
 ---
 
