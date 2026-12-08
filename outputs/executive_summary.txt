@@ -1,0 +1,15 @@
+EXECUTIVE SUMMARY (numbers generated from this run)
+1. Question: should the payment processor replace its rule-based CNP fraud screen with a machine-learning model, and at which decline threshold?
+2. Approach: 590,540 CNP transactions over 182 days; models trained on days 1-121, threshold chosen on days 122-151,
+   results measured on an untouched 31-day test period (89,326 transactions, fraud rate 3.49%).
+3. Answer: C4 LightGBM (tuned) ranks fraud best (validation PR-AUC 0.613 vs 0.380 for logistic regression).
+   At the cost-optimal threshold tau* = 0.055 it lowers test-period cost to USD 254,547
+   vs USD 521,134 for the rule engine and USD 524,066 with no screening:
+   a saving of USD 266,587 (51.2%; 95% CI USD 239,556 to 292,872; day-block 95% CI USD 222,017 to 312,722) in 31 days,
+   about USD 257,987 per 30 days.
+   It blocks 70% of fraud cases (72% of fraud dollars) while declining 7.86% of legitimate customers.
+   The naive 0.5 threshold would cost USD 348,460; the tuned logistic regression USD 367,013.
+4. Robustness: across 9 cost scenarios the saving vs rules ranges 43% to 58%;
+   it is positive in 5 of 5 test weeks.
+5. Recommendation: deploy C4 LightGBM (tuned) in shadow mode for 4 weeks, then switch auto-decline at tau* = 0.055,
+   conditional on the weekly false-decline rate staying below 11.8%; re-estimate tau* monthly.

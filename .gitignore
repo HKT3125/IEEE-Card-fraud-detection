@@ -1,0 +1,35 @@
+# Ignore everything by default in local workspace (raw Kaggle CSVs, .venv, drafts, reference PDFs)
+*
+
+# Allow repository configuration & documentation
+!.gitignore
+!README.md
+!requirements.txt
+
+# Allow source code / notebooks
+!code/
+!code/cost_sensitive_fraud_detection.ipynb
+
+# Allow data instructions (never raw CSV datasets)
+!data/
+!data/README.md
+
+# Allow curated figures for presentation & README
+!reports/
+!reports/figures/
+!reports/figures/*.png
+
+# Allow lightweight summary outputs & audit tables
+!outputs/
+!outputs/executive_summary.txt
+!outputs/tables/
+!outputs/tables/assumptions_cost_matrix.csv
+!outputs/tables/split_summary.csv
+!outputs/tables/round1_validation_ranking.csv
+!outputs/tables/round2_test_economic_results.csv
+!outputs/tables/bootstrap_saving_ci.csv
+!outputs/tables/day_block_bootstrap_ci.csv
+!outputs/tables/sensitivity_S1_cost_assumptions.csv
+!outputs/tables/sensitivity_S2_weekly_stability.csv
+!outputs/tables/sensitivity_S3_threshold_robustness.csv
+!outputs/tables/fraud_rate_by_hour.csv

@@ -1,0 +1,4 @@
+item,parameter,value
+A1,chargeback_fee (USD),15.0
+A2,false_decline_fixed (USD),10.0
+A2,false_decline_pct (share of amount),0.03

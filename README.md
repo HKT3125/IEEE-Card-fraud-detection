@@ -19,7 +19,9 @@ Rather than optimizing purely for leaderboard ROC-AUC at a naive `0.50` cutoff, 
 | **Fraud Blocked** | **70.5%** of fraud cases / **72.2%** of fraud dollar value |
 | **Legitimate False-Decline Rate** | **7.86%** (guardrail cap: `< 11.8%` weekly) |
 | **Impact of Threshold Optimization Alone** | Saves **USD 93,913 / month (-27%)** vs. the same LightGBM at default `0.50` (USD 348,460) |
-| **Robustness** | Positive savings across **9/9 cost scenarios (43% – 58%)** and **5/5 test weeks** |
+| **Robustness** | Positive savings across **9/9 cost scenarios (42.5% – 57.9%)** and **5/5 test weeks** |
+
+![Validation Cost Curve & Test-Period Total Cost Comparison](reports/figures/fig07_cost_curve_and_test_costs.png)
 
 ---
 
@@ -39,7 +41,7 @@ Because a missed fraud typically costs **>10x** a false decline, using the defau
 ## Methodology & Experimental Rigor
 
 ### 1. Leakage-Free Chronological Split
-To mirror real production deployment and avoid temporal data leakage, all models and thresholds are evaluated on strictly future periods:
+To mirror real production deployment and prevent temporal data leakage, all models and thresholds are evaluated on strictly future periods:
 
 | Split | Period | Transactions | Fraud Cases | Fraud Rate | Total Fraud Value |
 |---|---|---:|---:|---:|---:|
@@ -47,10 +49,12 @@ To mirror real production deployment and avoid temporal data leakage, all models
 | **Validation** *(tuning & `τ*` selection)* | Days 122–151 | 83,655 | 2,828 | 3.38% | USD 450,145 |
 | **Test** *(untouched final evaluation)* | Days 152–182 | 89,326 | 3,114 | 3.49% | USD 477,356 |
 
-### 2. Key Data Insights (EDA)
-* **Severe Class Imbalance & Missingness:** Overall fraud rate is **3.50%** across 430+ raw transaction/identity features; missingness itself is informative (transactions with identity metadata present have a **7.85%** fraud rate vs. **2.09%** when absent).
+### 2. Key EDA Findings
+* **Severe Class Imbalance & Informative Missingness:** Overall fraud rate is **3.50%** across 430+ raw transaction/identity features; transactions with identity metadata present have a **7.85%** fraud rate vs. **2.09%** when absent.
 * **High-Risk Segments:** Product `C` (**11.69%** fraud rate), `mobile` devices (**10.17%**), and `credit` cards (**6.68%** vs. **2.43%** for debit).
-* **Hourly Rate vs. Volume Paradox:** Fraud rate spikes during low-volume hours (`05:00–09:00`, peaking at **10.61%** at `07:00`), whereas **53.4%** of total fraud cases occur during peak-volume hours (`16:00–23:00`), underscoring the need for automated ML scoring at scale.
+* **Hourly Rate vs. Volume Paradox:** Fraud rate spikes during low-volume hours (`05:00–09:00`, peaking at **10.61%** at `07:00`), whereas **53.4%** of total fraud cases occur during peak-volume hours (`16:00–23:00`), highlighting why scalable automated ML scoring is essential.
+
+![Transaction Volume vs. Fraud Rate by Hour](reports/figures/fig02_fraud_by_hour.png)
 
 ### 3. Two-Round Evaluation Protocol
 1. **Round 1 — Threshold-Independent Ranking (Validation Set):** Evaluated primarily with **PR-AUC** (plus ROC-AUC) due to 3.5% class imbalance, comparing imbalance strategies (`none` vs. `scale_pos_weight` vs. undersampling) and model families. Keeping native probabilities (`none`) + post-hoc cost-optimal thresholding outperformed aggressive resampling/reweighting on PR-AUC (**0.597** vs. **0.578** and **0.567**).
@@ -73,15 +77,25 @@ To mirror real production deployment and avoid temporal data leakage, all models
 
 > **Key Takeaway:** Choosing the right cost-sensitive threshold matters as much as model selection — `Random Forest @ τ*` (USD 314.9k) outperforms `LightGBM @ 0.50` (USD 348.5k). Between the two top LightGBM models, `C4 LightGBM (tuned)` achieves essentially identical total cost while lowering legitimate customer false declines by **1.18 percentage points** (7.86% vs. 9.04%).
 
+![Out-of-Time ROC and Precision-Recall Curves on Test Set](reports/figures/fig08_roc_pr_test.png)
+
 ---
 
-## Robustness & Production Rollout Recommendation
+## Robustness, Explainability & Production Rollout
 
 * **Cost-Assumption Sensitivity (9 Scenarios):** Varying chargeback fees (USD 10 / 15 / 25) and fixed false-decline costs (USD 5 / 10 / 20), savings vs. the rule engine remain strongly positive between **42.5% and 57.9%**.
 * **Temporal Stability:** Net savings vs. rules are positive in **all 5 test weeks** (USD 38.3k – USD 79.8k per week; USD 2,146 – USD 4,727 saved per 1,000 transactions).
-* **Deployment Plan:**
+* **Within-Day Correlation Check:** Day-block bootstrapping widens the 95% CI from `[USD 240k, USD 293k]` to **`[USD 222k, USD 313k]`**, confirming within-day attack clustering while still demonstrating a conservative lower bound well above zero (100% positive bootstraps).
+
+![Weekly Stability and Threshold Mis-specification Sensitivity](reports/figures/fig09_sensitivity_time_threshold.png)
+
+* **Model Drivers:** Engineered behavioral count features (`P_emaildomain_prev_txn_count`, `card1_prev_txn_count`, `addr1_prev_txn_count`) combine with Vesta engineered (`V`) features, `C` counts, and `D` time deltas to carry the majority of split gain.
+
+![Top 20 Features and Feature Group Gain Importance](reports/figures/fig10_feature_importance.png)
+
+* **Recommended Deployment Plan:**
   1. Deploy `C4 LightGBM (tuned)` in **shadow mode for 4 weeks** alongside the existing rule engine to validate live latency and score calibration.
-  2. Switch to automated decisioning at **`τ* = 0.055`** (or a tiered policy: auto-decline high-risk scores `> 0.50`, step-up 3DS/OTP challenge for gray-zone scores `0.055 – 0.50`).
+  2. Transition to live decisioning at **`τ* = 0.055`** (or a tiered policy: auto-decline `> 0.50`, step-up 3DS/OTP challenge for gray-zone scores `0.055 – 0.50`).
   3. Enforce a **weekly false-decline guardrail `< 11.8%`** and **re-estimate `τ*` monthly** to adapt to fraud drift.
 
 ---
@@ -89,16 +103,46 @@ To mirror real production deployment and avoid temporal data leakage, all models
 ## Repository Structure
 
 ```text
-├── README.md
-└── code/
-    └── cost_sensitive_fraud_detection.ipynb   # Full end-to-end EDA, modeling, cost optimization & robustness analysis
+├── .gitignore                                 # Excludes raw Kaggle CSVs, .venv, drafts & caches
+├── README.md                                  # Project overview, key findings & reproduction guide
+├── requirements.txt                           # Reproducible Python dependencies
+├── code/
+│   └── cost_sensitive_fraud_detection.ipynb   # Full end-to-end pipeline (EDA, modeling, τ* tuning & robustness)
+├── data/
+│   └── README.md                              # Dataset source, download instructions & split schema
+├── reports/
+│   └── figures/                               # Selected publication-ready charts embedded in README
+└── outputs/
+    ├── executive_summary.txt                  # Concise run summary
+    └── tables/                                # Lightweight audit CSVs backing all reported metrics
 ```
 
 **Full Analysis & Code:** [code/cost_sensitive_fraud_detection.ipynb](code/cost_sensitive_fraud_detection.ipynb)
 
 ---
 
-## Tech Stack & Data
+## How to Reproduce
 
-* **Languages & Libraries:** Python, Pandas, NumPy, Scikit-learn, LightGBM, XGBoost, Matplotlib / Seaborn
-* **Dataset:** [IEEE-CIS Fraud Detection (Kaggle)](https://www.kaggle.com/c/ieee-fraud-detection) *(raw CSV files excluded from repository due to size)*
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/HKT3125/IEEE-Card-fraud-detection.git
+   cd IEEE-Card-fraud-detection
+   ```
+2. **Create a virtual environment & install dependencies**
+   ```bash
+   python -m venv .venv
+   # Windows PowerShell: .\.venv\Scripts\Activate.ps1
+   # macOS / Linux:      source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+3. **Download the dataset**
+   Follow [data/README.md](data/README.md) to download `train_transaction.csv` and `train_identity.csv` from Kaggle and place them in the project root (or update `DATA_DIR` in cell 2 of the notebook).
+4. **Run the notebook**
+   Open and run `code/cost_sensitive_fraud_detection.ipynb` from top to bottom (`SEED = 42` is fixed for reproducibility). All summary tables and figures are exported to `outputs/`.
+
+---
+
+## Tech Stack
+
+* **Languages & Libraries:** Python, Pandas, NumPy, SciPy, Scikit-learn, LightGBM, XGBoost, Matplotlib, Seaborn
+* **Dataset:** [IEEE-CIS Fraud Detection (Kaggle)](https://www.kaggle.com/c/ieee-fraud-detection)

@@ -1,0 +1,3 @@
+comparison,test_days,saving_usd,ci95_low,ci95_high,saving_per_1000_txn,share_of_bootstraps_positive
+C4 LightGBM (tuned) @ tau* vs rule engine,31,266586.59679076076,222016.61967413934,312722.24159348116,2984.42331225803,1.0
+C4 LightGBM (tuned) @ tau* vs Logistic regression @ tau*,31,112465.62200027466,90034.40082190972,135647.41953865858,1259.0468844488128,1.0

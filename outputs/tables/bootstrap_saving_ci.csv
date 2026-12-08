@@ -1,0 +1,2 @@
+comparison,test_days,saving_usd,ci95_low,ci95_high,saving_per_1000_txn,share_of_bootstraps_positive
+C4 LightGBM (tuned) @ tau* vs rule engine,31,266586.59679076076,239555.7216109732,292872.12001923594,2984.42331225803,1.0
